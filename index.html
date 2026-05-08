@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Margem e ROI na Importação — Império IA</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --laranja: #E07B00;
+    --laranja2: #FF9A1F;
+    --escuro: #1A1A1A;
+    --cinza1: #F7F7F7;
+    --cinza2: #EEEEEE;
+    --cinza3: #999999;
+    --verde: #2E7D32;
+    --verde-bg: #E8F5E9;
+    --vermelho: #C62828;
+    --vermelho-bg: #FFEBEE;
+    --azul: #1565C0;
+    --branco: #FFFFFF;
+    --sombra: 0 2px 16px rgba(0,0,0,0.08);
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #F4F4F4;
+    color: var(--escuro);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #1A1A1A 0%, #333 100%);
+    padding: 28px 24px 24px;
+    text-align: center;
+    border-bottom: 4px solid var(--laranja);
+  }
+  header .badge {
+    display: inline-block;
+    background: var(--laranja);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+  }
+  header h1 {
+    color: #fff;
+    font-size: clamp(20px, 4vw, 30px);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  header h1 span { color: var(--laranja2); }
+  header p {
+    color: #aaa;
+    font-size: 14px;
+    margin-top: 6px;
+  }
+
+  /* LAYOUT */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 28px 16px 60px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+  /* CARDS */
+  .card {
+    background: var(--branco);
+    border-radius: 14px;
+    box-shadow: var(--sombra);
+    overflow: hidden;
+  }
+  .card-header {
+    background: var(--escuro);
+    color: #fff;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-header .icon {
+    width: 32px; height: 32px;
+    background: var(--laranja);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .card-header h2 { font-size: 15px; font-weight: 700; }
+  .card-header p { font-size: 12px; color: #aaa; margin-top: 1px; }
+  .card-body { padding: 20px; }
+
+  /* FORM */
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--cinza3);
+    margin-bottom: 6px;
+  }
+  label .obrigatorio { color: var(--laranja); margin-left: 2px; }
+
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .input-prefix, .input-suffix {
+    position: absolute;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--cinza3);
+    pointer-events: none;
+  }
+  .input-prefix { left: 12px; }
+  .input-suffix { right: 12px; }
+
+  input[type="number"], select {
+    width: 100%;
+    padding: 11px 14px;
+    border: 2px solid var(--cinza2);
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--escuro);
+    background: var(--cinza1);
+    transition: border-color 0.2s, background 0.2s;
+    -moz-appearance: textfield;
+    appearance: none;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .has-prefix input { padding-left: 44px; }
+  .has-suffix input { padding-right: 44px; }
+
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--laranja);
+    background: #FFF9F2;
+  }
+
+  .field-hint {
+    font-size: 11px;
+    color: var(--cinza3);
+    margin-top: 4px;
+  }
+
+  .campo-destaque input {
+    border-color: var(--laranja);
+    background: #FFF9F2;
+    font-size: 17px;
+  }
+
+  /* SELECT */
+  select { cursor: pointer; padding-right: 32px; }
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: '▾';
+    position: absolute; right: 12px; top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--cinza3); font-size: 14px;
+  }
+
+  /* SEPARADOR */
+  .separador {
+    height: 1px;
+    background: var(--cinza2);
+    margin: 18px 0;
+  }
+
+  /* RESULTADOS */
+  .card-resultado {
+    background: var(--escuro);
+    border-radius: 14px;
+    box-shadow: var(--sombra);
+    overflow: hidden;
+    grid-column: 1 / -1;
+  }
+  .resultado-header {
+    background: var(--laranja);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .resultado-header h2 {
+    color: #fff;
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .resultado-header .atualizado {
+    color: rgba(255,255,255,0.75);
+    font-size: 12px;
+  }
+
+  .resultado-body { padding: 24px; }
+
+  .metricas-principais {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .metrica {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+  .metrica .label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #aaa;
+    margin-bottom: 8px;
+  }
+  .metrica .valor {
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.1;
+  }
+  .metrica .valor.grande { font-size: 28px; }
+  .metrica .valor.positivo { color: #66BB6A; }
+  .metrica .valor.negativo { color: #EF5350; }
+  .metrica .valor.neutro { color: var(--laranja2); }
+  .metrica .sub {
+    font-size: 11px;
+    color: #888;
+    margin-top: 4px;
+  }
+
+  .metrica.destaque {
+    background: rgba(224,123,0,0.15);
+    border-color: rgba(224,123,0,0.4);
+  }
+  .metrica.roi-positivo {
+    background: rgba(102,187,106,0.12);
+    border-color: rgba(102,187,106,0.3);
+  }
+  .metrica.roi-negativo {
+    background: rgba(239,83,80,0.12);
+    border-color: rgba(239,83,80,0.3);
+  }
+
+  /* BREAKDOWN */
+  .breakdown {
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .breakdown-titulo {
+    padding: 12px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--laranja2);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .breakdown-linha {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 13px;
+  }
+  .breakdown-linha:last-child { border-bottom: none; }
+  .breakdown-linha .nome { color: #ccc; }
+  .breakdown-linha .val { font-weight: 700; color: #fff; }
+  .breakdown-linha .val.menos { color: #EF9A9A; }
+  .breakdown-linha .val.total { color: var(--laranja2); font-size: 15px; }
+  .breakdown-linha.subtotal { background: rgba(255,255,255,0.04); }
+  .breakdown-linha.subtotal .nome { color: #fff; font-weight: 700; }
+
+  /* MONTINHO */
+  .montinho {
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .montinho-titulo {
+    padding: 12px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--laranja2);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .montinho-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+  .montinho-item {
+    padding: 14px 16px;
+    border-right: 1px solid rgba(255,255,255,0.05);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .montinho-item:last-child { border-right: none; }
+  .montinho-item .qtd { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .montinho-item .lucro { font-size: 18px; font-weight: 800; color: #66BB6A; }
+  .montinho-item .reinvestido { font-size: 11px; color: #aaa; margin-top: 2px; }
+
+  /* ALERTA */
+  .alerta {
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .alerta.ok { background: rgba(102,187,106,0.15); color: #66BB6A; border: 1px solid rgba(102,187,106,0.3); }
+  .alerta.atencao { background: rgba(255,183,77,0.15); color: #FFB74D; border: 1px solid rgba(255,183,77,0.3); }
+  .alerta.ruim { background: rgba(239,83,80,0.15); color: #EF5350; border: 1px solid rgba(239,83,80,0.3); }
+  .alerta .icon { font-size: 20px; flex-shrink: 0; }
+
+  /* BOTÃO IMPRIMIR */
+  .btn-imprimir {
+    display: block;
+    width: 100%;
+    margin-top: 20px;
+    padding: 14px;
+    background: var(--laranja);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: background 0.2s;
+  }
+  .btn-imprimir:hover { background: #c96e00; }
+
+  /* ESTADO VAZIO */
+  .vazio {
+    text-align: center;
+    padding: 48px 24px;
+    color: #666;
+  }
+  .vazio .icon { font-size: 48px; margin-bottom: 12px; }
+  .vazio p { font-size: 14px; line-height: 1.6; }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 20px;
+    color: #aaa;
+    font-size: 12px;
+  }
+
+  @media print {
+    header { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .card-resultado { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .btn-imprimir { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Império IA</div>
+  <h1>Calculadora de <span>Margem e ROI na Importação</span></h1>
+  <p>Calcule custo, margem e ROI antes de fazer qualquer pedido</p>
+</header>
+
+<div class="container">
+  <div class="grid">
+
+    <!-- CARD 1: DADOS DA IMPORTAÇÃO -->
+    <div class="card">
+      <div class="card-header">
+        <div class="icon">📦</div>
+        <div>
+          <h2>Dados da Importação</h2>
+          <p>Cotação do fornecedor no Alibaba</p>
+        </div>
+      </div>
+      <div class="card-body">
+
+        <div class="field">
+          <label>Preço unitário do produto <span class="obrigatorio">*</span></label>
+          <div class="input-wrap has-prefix has-suffix">
+            <span class="input-prefix">US$</span>
+            <input type="number" id="precoUSD" placeholder="0,00" min="0" step="0.01" oninput="calcular()">
+            <span class="input-suffix">por un.</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Quantidade <span class="obrigatorio">*</span></label>
+          <div class="input-wrap has-suffix">
+            <input type="number" id="quantidade" placeholder="0" min="1" step="1" oninput="calcular()">
+            <span class="input-suffix">unid.</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Frete internacional <span class="obrigatorio">*</span></label>
+          <div class="input-wrap has-prefix">
+            <span class="input-prefix">US$</span>
+            <input type="number" id="freteUSD" placeholder="0,00" min="0" step="0.01" oninput="calcular()">
+          </div>
+          <p class="field-hint">Valor cobrado pelo fornecedor para enviar ao Brasil</p>
+        </div>
+
+        <div class="field">
+          <label>Taxa do dólar <span class="obrigatorio">*</span></label>
+          <div class="input-wrap has-prefix">
+            <span class="input-prefix">R$</span>
+            <input type="number" id="cambio" placeholder="5,80" min="1" step="0.01" value="5.80" oninput="calcular()">
+          </div>
+          <p class="field-hint">Câmbio comercial atual (verifique antes de comprar)</p>
+        </div>
+
+        <div class="separador"></div>
+
+        <div class="breakdown" id="breakdown-custos" style="display:none">
+          <div class="breakdown-titulo">📊 Custos da Importação</div>
+          <div class="breakdown-linha">
+            <span class="nome">Produto (qty × preço)</span>
+            <span class="val" id="br-produto">—</span>
+          </div>
+          <div class="breakdown-linha">
+            <span class="nome">Frete internacional</span>
+            <span class="val" id="br-frete">—</span>
+          </div>
+          <div class="breakdown-linha">
+            <span class="nome">Imposto de Importação (60%)</span>
+            <span class="val menos" id="br-ii">—</span>
+          </div>
+          <div class="breakdown-linha">
+            <span class="nome">IOF câmbio (3,38%)</span>
+            <span class="val menos" id="br-iof">—</span>
+          </div>
+          <div class="breakdown-linha subtotal">
+            <span class="nome">Total investido</span>
+            <span class="val total" id="br-total">—</span>
+          </div>
+          <div class="breakdown-linha">
+            <span class="nome">Custo unitário importado</span>
+            <span class="val total" id="br-unit">—</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- CARD 2: DADOS DA VENDA -->
+    <div class="card">
+      <div class="card-header">
+        <div class="icon">🛒</div>
+        <div>
+          <h2>Dados da Venda</h2>
+          <p>Onde e como você vai vender</p>
+        </div>
+      </div>
+      <div class="card-body">
+
+        <div class="field">
+          <label>Marketplace <span class="obrigatorio">*</span></label>
+          <div class="select-wrap">
+            <select id="marketplace" onchange="calcular()">
+              <option value="0.155">Mercado Livre — 15,5%</option>
+              <option value="0.19">Mercado Livre Full — 19%</option>
+              <option value="0.13">Amazon BR — 13%</option>
+              <option value="0.14">Shopee — 14%</option>
+              <option value="0.125">Magalu — 12,5%</option>
+              <option value="0.06">Loja Própria — 6%</option>
+              <option value="0">Outro (sem taxa)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field campo-destaque">
+          <label>Preço de venda pretendido <span class="obrigatorio">*</span></label>
+          <div class="input-wrap has-prefix">
+            <span class="input-prefix">R$</span>
+            <input type="number" id="precoVenda" placeholder="0,00" min="0" step="0.01" oninput="calcular()">
+          </div>
+          <p class="field-hint">Veja o preço médio do concorrente no marketplace</p>
+        </div>
+
+        <div class="field">
+          <label>Embalagem (por unidade)</label>
+          <div class="input-wrap has-prefix">
+            <span class="input-prefix">R$</span>
+            <input type="number" id="embalagem" placeholder="0,50" min="0" step="0.01" value="0.50" oninput="calcular()">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Frete nacional (por unidade)</label>
+          <div class="input-wrap has-prefix">
+            <span class="input-prefix">R$</span>
+            <input type="number" id="freteNacional" placeholder="0,00" min="0" step="0.01" value="0" oninput="calcular()">
+          </div>
+          <p class="field-hint">Se o frete for pago pelo comprador, deixe em R$ 0</p>
+        </div>
+
+        <div class="separador"></div>
+
+        <div class="breakdown" id="breakdown-venda" style="display:none">
+          <div class="breakdown-titulo">📊 Composição do Preço de Venda</div>
+          <div class="breakdown-linha">
+            <span class="nome">Preço de venda</span>
+            <span class="val" id="bv-venda">—</span>
+          </div>
+          <div class="breakdown-linha">
+            <span class="nome">(-) Custo unitário importado</span>
+            <span class="val menos" id="bv-custo">—</span>
+          </div>
+          <div class="breakdown-linha">
+            <span class="nome">(-) Taxa marketplace</span>
+            <span class="val menos" id="bv-taxa">—</span>
+          </div>
+          <div class="breakdown-linha">
+            <span class="nome">(-) Embalagem</span>
+            <span class="val menos" id="bv-embalagem">—</span>
+          </div>
+          <div class="breakdown-linha">
+            <span class="nome">(-) Frete nacional</span>
+            <span class="val menos" id="bv-frete">—</span>
+          </div>
+          <div class="breakdown-linha subtotal">
+            <span class="nome">= Lucro líquido por unidade</span>
+            <span class="val total" id="bv-lucro">—</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- CARD RESULTADO -->
+    <div class="card-resultado" id="card-resultado">
+      <div class="resultado-header">
+        <h2>📈 Resultado da Análise</h2>
+        <span class="atualizado" id="timestamp"></span>
+      </div>
+      <div class="resultado-body">
+        <div class="vazio" id="estado-vazio">
+          <div class="icon">🧮</div>
+          <p>Preencha os campos acima para ver<br>a análise completa de viabilidade.</p>
+        </div>
+        <div id="estado-resultado" style="display:none">
+
+          <div id="alerta-roi" class="alerta" style="display:none"></div>
+
+          <div class="metricas-principais">
+            <div class="metrica">
+              <div class="label">Total Investido</div>
+              <div class="valor grande neutro" id="m-total">—</div>
+              <div class="sub" id="m-total-sub">—</div>
+            </div>
+            <div class="metrica">
+              <div class="label">Custo Unit. Final</div>
+              <div class="valor neutro" id="m-custo">—</div>
+              <div class="sub">importado + embalagem</div>
+            </div>
+            <div class="metrica">
+              <div class="label">Lucro por Unidade</div>
+              <div class="valor" id="m-lucro">—</div>
+              <div class="sub" id="m-lucro-sub">após todos os custos</div>
+            </div>
+            <div class="metrica destaque" id="metrica-roi">
+              <div class="label">ROI</div>
+              <div class="valor grande" id="m-roi">—</div>
+              <div class="sub">retorno sobre investimento</div>
+            </div>
+            <div class="metrica">
+              <div class="label">Lucro Total (lote)</div>
+              <div class="valor" id="m-lucro-total">—</div>
+              <div class="sub" id="m-lucro-total-sub">—</div>
+            </div>
+          </div>
+
+          <!-- MONTINHO X MONTÃO -->
+          <div class="montinho">
+            <div class="montinho-titulo">
+              💰 Montinho x Montão — Se reinvestir tudo
+            </div>
+            <div class="montinho-grid" id="montinho-grid"></div>
+          </div>
+
+          <button class="btn-imprimir" onclick="window.print()">🖨️ Imprimir / Salvar como PDF</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  Calculadora de Importação Simplificada — Império IA · Uso interno
+</footer>
+
+<script>
+  const fmt = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const fmtPct = (v) => v.toFixed(1).replace('.', ',') + '%';
+  const el = (id) => document.getElementById(id);
+  const num = (id) => parseFloat(el(id).value) || 0;
+
+  function calcular() {
+    const precoUSD   = num('precoUSD');
+    const quantidade = num('quantidade');
+    const freteUSD   = num('freteUSD');
+    const cambio     = num('cambio');
+    const mktFee     = parseFloat(el('marketplace').value);
+    const precoVenda = num('precoVenda');
+    const embalagem  = num('embalagem');
+    const freteNac   = num('freteNacional');
+
+    const temDados = precoUSD > 0 && quantidade > 0 && cambio > 0 && precoVenda > 0;
+
+    el('estado-vazio').style.display    = temDados ? 'none' : 'block';
+    el('estado-resultado').style.display = temDados ? 'block' : 'none';
+    el('breakdown-custos').style.display = (precoUSD > 0 && quantidade > 0) ? 'block' : 'none';
+    el('breakdown-venda').style.display  = temDados ? 'block' : 'none';
+
+    if (!temDados) return;
+
+    // ── CÁLCULOS DE IMPORTAÇÃO ──
+    const produtoBRL   = precoUSD * quantidade * cambio;
+    const freteBRL     = freteUSD * cambio;
+    const cifBRL       = produtoBRL + freteBRL;
+    const ii           = cifBRL * 0.60;
+    const iof          = cifBRL * 0.0338;
+    const totalInvestido = cifBRL + ii + iof;
+    const custoUnitImport = totalInvestido / quantidade;
+    const custoUnitFinal  = custoUnitImport + embalagem;
+
+    // ── CÁLCULOS DE VENDA ──
+    const taxaMkt    = precoVenda * mktFee;
+    const despesas   = taxaMkt + embalagem + freteNac;
+    const lucroUnit  = precoVenda - custoUnitImport - taxaMkt - embalagem - freteNac;
+    const lucroTotal = lucroUnit * quantidade;
+    const roi        = (lucroUnit / custoUnitFinal) * 100;
+
+    // ── BREAKDOWN CUSTOS ──
+    el('br-produto').textContent = fmt(produtoBRL);
+    el('br-frete').textContent   = fmt(freteBRL);
+    el('br-ii').textContent      = '- ' + fmt(ii);
+    el('br-iof').textContent     = '- ' + fmt(iof);
+    el('br-total').textContent   = fmt(totalInvestido);
+    el('br-unit').textContent    = fmt(custoUnitImport);
+
+    // ── BREAKDOWN VENDA ──
+    el('bv-venda').textContent    = fmt(precoVenda);
+    el('bv-custo').textContent    = '- ' + fmt(custoUnitImport);
+    el('bv-taxa').textContent     = '- ' + fmt(taxaMkt);
+    el('bv-embalagem').textContent = '- ' + fmt(embalagem);
+    el('bv-frete').textContent    = '- ' + fmt(freteNac);
+    el('bv-lucro').textContent    = fmt(lucroUnit);
+
+    // ── MÉTRICAS ──
+    el('m-total').textContent     = fmt(totalInvestido);
+    el('m-total-sub').textContent = quantidade.toLocaleString('pt-BR') + ' unidades';
+    el('m-custo').textContent     = fmt(custoUnitFinal);
+    el('m-lucro').textContent     = fmt(lucroUnit);
+    el('m-lucro-total').textContent = fmt(lucroTotal);
+    el('m-lucro-total-sub').textContent = quantidade.toLocaleString('pt-BR') + ' unid. × ' + fmt(lucroUnit);
+
+    const mRoi = el('m-roi');
+    mRoi.textContent = fmtPct(roi);
+    const mMetrica = el('metrica-roi');
+    if (roi >= 100) {
+      mRoi.className = 'valor grande positivo';
+      mMetrica.className = 'metrica roi-positivo';
+    } else if (roi >= 50) {
+      mRoi.className = 'valor grande neutro';
+      mMetrica.className = 'metrica destaque';
+    } else {
+      mRoi.className = 'valor grande negativo';
+      mMetrica.className = 'metrica roi-negativo';
+    }
+
+    const mLucro = el('m-lucro');
+    mLucro.className = 'valor ' + (lucroUnit >= 0 ? 'positivo' : 'negativo');
+
+    const mLucroTotal = el('m-lucro-total');
+    mLucroTotal.className = 'valor ' + (lucroTotal >= 0 ? 'positivo' : 'negativo');
+
+    // ── ALERTA ──
+    const alerta = el('alerta-roi');
+    alerta.style.display = 'flex';
+    if (lucroUnit < 0) {
+      alerta.className = 'alerta ruim';
+      alerta.innerHTML = '<span class="icon">🚫</span><span>Importação inviável — o custo está acima do preço de venda. Renegocie o produto, aumente o preço ou reduza custos.</span>';
+    } else if (roi < 50) {
+      alerta.className = 'alerta atencao';
+      alerta.innerHTML = '<span class="icon">⚠️</span><span>ROI baixo — margem de apenas ' + fmtPct(roi) + '. Recomendamos ROI mínimo de 100% para cobrir imprevistos e ter crescimento real.</span>';
+    } else if (roi < 100) {
+      alerta.className = 'alerta atencao';
+      alerta.innerHTML = '<span class="icon">🟡</span><span>ROI de ' + fmtPct(roi) + ' — aceitável, mas tente negociar um preço melhor com o fornecedor para chegar a 100%+.</span>';
+    } else {
+      alerta.className = 'alerta ok';
+      alerta.innerHTML = '<span class="icon">✅</span><span>Viável! ROI de ' + fmtPct(roi) + ' — produto com boa margem. Você está pronto para fazer o pedido.</span>';
+    }
+
+    // ── MONTINHO X MONTÃO ──
+    const grid = el('montinho-grid');
+    grid.innerHTML = '';
+    const multiplicadores = [1, 2, 3, 5, 10];
+    multiplicadores.forEach(mult => {
+      const qtdTotal = quantidade * mult;
+      const lucroTot = lucroTotal * mult;
+      const item = document.createElement('div');
+      item.className = 'montinho-item';
+      item.innerHTML = `
+        <div class="qtd">${qtdTotal.toLocaleString('pt-BR')} unid. (${mult}x)</div>
+        <div class="lucro">${fmt(lucroTot)}</div>
+        <div class="reinvestido">reinvestido no negócio</div>
+      `;
+      grid.appendChild(item);
+    });
+
+    // Timestamp
+    const agora = new Date();
+    el('timestamp').textContent = 'Calculado às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  // Inicializar
+  calcular();
+</script>
+</body>
+</html>
